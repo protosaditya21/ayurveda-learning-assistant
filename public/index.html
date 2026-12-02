@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayu — Ayurveda Teaching Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf5ea; --panel:#fffdf8; --ink:#2b2418; --muted:#7a6e58; --line:#e8dcc3;
+  --saffron:#d9822b; --saffron-d:#b4641a; --soft:#f6e9d0;
+  --vata:#6b7fb8; --pitta:#d4562f; --kapha:#4f8f6a;
+  --user:#2f4a3a; --user-ink:#fff; --bot:#fff6e4;
+  --ok:#2f7d4f; --bad:#b23a2b;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171410;--panel:#201c16;--ink:#f1e8d6;--muted:#a99c82;--line:#383025;--soft:#2c251b;--bot:#2a2318;--user:#3d6650;--saffron:#e8993f;--saffron-d:#f0ae60}
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+.app{display:grid;grid-template-columns:290px minmax(0,1fr);height:100vh;max-width:1180px;margin:0 auto}
+aside{padding:22px 18px;overflow-y:auto;border-right:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+.logo{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4b861,var(--saffron-d));display:grid;place-items:center;color:#fff;font:600 20px Fraunces,serif}
+h1{font:600 22px Fraunces,serif;margin:0}
+.tag{color:var(--muted);font-size:13px;margin:0 0 18px}
+.grp{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+.mod{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:7px 9px;border-radius:9px;cursor:pointer;font:inherit}
+.mod:hover{background:var(--soft)}
+.mod .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;color:#fff;flex:none}
+.mod.done .dot{background:var(--ok);border-color:var(--ok)}
+.mod.cur{background:var(--soft);font-weight:600}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.prog i{display:block;height:100%;width:0;background:var(--saffron);transition:width .4s}
+.small{font-size:12px;color:var(--muted)}
+.sbtn{display:block;width:100%;margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid var(--saffron);background:transparent;color:var(--saffron-d);font:600 14px Inter;cursor:pointer;text-align:left}
+.sbtn:hover{background:var(--saffron);color:#fff}
+.note{margin-top:18px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:12px;color:var(--muted)}
+main{display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow-y:auto;padding:24px 28px 8px;scroll-behavior:smooth}
+.msg{display:flex;margin:0 0 14px}
+.msg.user{justify-content:flex-end}
+.bub{max-width:min(680px,92%);padding:12px 15px;border-radius:16px;background:var(--bot);border:1px solid var(--line)}
+.user .bub{background:var(--user);color:var(--user-ink);border-color:transparent;border-bottom-right-radius:4px}
+.bot .bub{border-bottom-left-radius:4px;background:var(--panel)}
+.bub h3{font:600 18px Fraunces,serif;margin:0 0 6px}
+.bub p{margin:0 0 8px}.bub p:last-child{margin-bottom:0}
+.bub ul{margin:4px 0 8px;padding-left:20px}
+.bub table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+.bub th,.bub td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.bub th{background:var(--soft)}
+.sa{font-style:italic;color:var(--saffron-d)}
+.callout{border-left:3px solid var(--saffron);background:var(--soft);padding:8px 11px;border-radius:0 8px 8px 0;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px 0}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:999px;font:500 13px Inter;cursor:pointer}
+.chip:hover{border-color:var(--saffron);color:var(--saffron-d)}
+.chip.opt{border-radius:10px;text-align:left}
+.chip.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.chip.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.chip[disabled]{cursor:default;opacity:.9}
+.chip.primary{background:var(--saffron);border-color:var(--saffron);color:#fff}
+.bar{display:flex;gap:4px;height:10px;border-radius:6px;overflow:hidden;margin:8px 0}
+.typing span{display:inline-block;width:6px;height:6px;margin-right:3px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.25}30%{opacity:1}}
+form{display:flex;gap:8px;padding:12px 28px 18px}
+input[type=text]{flex:1;padding:12px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;outline:none}
+input[type=text]:focus{border-color:var(--saffron)}
+form button{padding:0 20px;border:0;border-radius:12px;background:var(--saffron);color:#fff;font:600 14px Inter;cursor:pointer}
+.mode{font-size:11px;color:var(--muted);padding:0 30px 10px;margin-top:-8px}
+.menu{display:none}
+@media(max-width:800px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  aside{border-right:0;border-bottom:1px solid var(--line);padding:12px 14px;max-height:46vh}
+  aside.closed .side-body{display:none}
+  .menu{display:inline-block;margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:4px 10px;font:inherit;cursor:pointer}
+  .tag{display:none}
+  #log{padding:16px 14px 4px}form{padding:10px 14px 14px}.mode{padding:0 16px 8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side" class="closed">
+    <div class="brand"><div class="logo">आ</div><h1>Ayu</h1><button class="menu" id="menuBtn" type="button">Lessons</button></div>
+    <p class="tag">Your Ayurveda study companion — the "science of life".</p>
+    <div class="side-body">
+      <div class="small">Course progress <span id="pct">0%</span></div>
+      <div class="prog"><i id="progBar"></i></div>
+      <div id="modules"></div>
+      <div class="grp">Practice</div>
+      <button class="sbtn" id="btnQuiz" type="button">📝 Quiz me</button>
+      <button class="sbtn" id="btnDosha" type="button">🌿 Discover my dosha</button>
+      <div class="note"><b>Educational use only.</b> Ayurveda is a complementary wellness tradition. It does not replace modern medical diagnosis or treatment.</div>
+    </div>
+  </aside>
+  <main>
+    <div id="log" aria-live="polite"></div>
+    <div class="mode" id="mode"></div>
+    <form id="form" autocomplete="off">
+      <input type="text" id="inp" placeholder="Ask anything — e.g. “What is Agni?” or “Why is Pitta hot?”" aria-label="Your message">
+      <button type="submit">Send</button>
+    </form>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ============================ CURRICULUM ============================ */
+const L = {
+ elements:{
+  title:"The Five Elements", sa:"Panchamahabhutas", group:"Foundations",
+  kw:["element","elements","panchamahabhuta","panchamahabhutas","ether","akasha","air","vayu","fire","agni","water","jala","earth","prithvi","five"],
+  blocks:[
+   {t:"p",x:"Ayurveda sees everything in the universe — including your body — as built from **five foundational elements** (<span class='sa'>Panchamahabhutas</span>)."},
+   {t:"table",head:["Element","Sanskrit","Core qualities"],rows:[
+     ["Ether","Akasha","Space, openness, lightness"],
+     ["Air","Vayu","Movement, dryness, subtlety"],
+     ["Fire","Agni","Transformation, heat, metabolism"],
+     ["Water","Jala","Fluidity, cohesion, coolness"],
+     ["Earth","Prithvi","Structure, stability, heaviness"]]},
+   {t:"callout",x:"Why it matters: these five elements pair up to form the three <b>doshas</b> — the biological energies that organise how you function."}],
+  analogy:"Think of a garden: the open sky (ether), the wind (air), the sun (fire), the rain and streams (water) and the soil (earth). Remove any one and the garden can't thrive — the body is the same.",
+  check:{q:"Which element is linked with structure, stability and heaviness?",o:["Air","Earth","Fire"],a:1}
+ },
+ doshas:{
+  title:"The Three Doshas", sa:"Tridosha", group:"Foundations",
+  kw:["dosha","doshas","tridosha","bio-energy","bioenergy","energies","three"],
+  blocks:[
+   {t:"p",x:"The five elements combine in pairs to form **three bio-energies** that govern every physiological and psychological function. Everyone has all three, but usually one or two dominate."},
+   {t:"table",head:["Dosha","Elements","Qualities","Role","Imbalance"],rows:[
+     ["Vata","Air + Ether","Dry, light, cold, mobile","Movement, breathing, nervous system, creativity","Anxiety, insomnia, dry skin, bloating, scattered focus"],
+     ["Pitta","Fire + Water","Hot, sharp, intense, oily","Digestion, metabolism, intelligence, transformation","Irritability, acid reflux, rashes, burnout"],
+     ["Kapha","Earth + Water","Heavy, slow, cool, steady","Structure, immunity, lubrication, emotional calm","Lethargy, weight gain, congestion, stubbornness"]]}],
+  analogy:"Vata is the wind that moves things, Pitta is the flame that transforms them, Kapha is the earth and water that hold them together.",
+  check:{q:"Which two elements make up Pitta?",o:["Fire + Water","Air + Ether","Earth + Water"],a:0}
+ },
+ prakriti:{
+  title:"Your Constitution", sa:"Prakriti", group:"Foundations",
+  kw:["prakriti","constitution","blueprint","unique","vikriti","type","body type"],
+  blocks:[
+   {t:"p",x:"Ayurveda rejects one-size-fits-all. Each person has an innate constitution, <span class='sa'>Prakriti</span> — their unique blueprint of the three doshas, set from birth."},
+   {t:"ul",items:["Everyone carries **all three** doshas.","Usually **one or two** dominate (e.g. Vata-Pitta).","Wellness comes from keeping the doshas in **balance** for *your* blueprint — mind, body and environment together."]},
+   {t:"callout",x:"Try the “Discover my dosha” quiz in the sidebar for a fun, <b>educational</b> (not diagnostic) glimpse of your tendencies."}],
+  analogy:"Prakriti is like a fingerprint: everyone has the same ingredients (three doshas) but the pattern is personal.",
+  check:{q:"How many doshas does each person have?",o:["Only one","All three","Two"],a:1}
+ },
+ vata:{
+  title:"Vata", sa:"Air + Ether", group:"The Doshas in depth", color:"var(--vata)",
+  kw:["vata","vatta","wind","anxiety","insomnia","dry skin","bloating"],
+  blocks:[
+   {t:"p",x:"**Vata** is the energy of movement. Its qualities are <b>dry, light, cold and mobile</b>."},
+   {t:"ul",items:["**Governs:** movement, breathing, the nervous system, creativity.","**Balanced:** lively, creative, adaptable, quick to learn.","**Out of balance:** anxiety, insomnia, dry skin, bloating, scattered focus."]},
+   {t:"callout",x:"Principle: <i>like increases like, opposites balance.</i> Since Vata is cold, dry and light, it is calmed by <b>warmth, moisture, routine and grounding</b> — e.g. warm soups in dry, cold autumn."}],
+  analogy:"A kite in the wind: wonderful when steady, chaotic in a gale. Vata needs a string — routine.",
+  check:{q:"Which sign suggests aggravated Vata?",o:["Lethargy and congestion","Scattered focus and insomnia","Acid reflux and rashes"],a:1}
+ },
+ pitta:{
+  title:"Pitta", sa:"Fire + Water", group:"The Doshas in depth", color:"var(--pitta)",
+  kw:["pitta","heat","acid reflux","irritability","burnout","rash","rashes"],
+  blocks:[
+   {t:"p",x:"**Pitta** is the energy of transformation. Its qualities are <b>hot, sharp, intense and oily</b>."},
+   {t:"ul",items:["**Governs:** digestion, metabolism, intelligence, transformation.","**Balanced:** sharp intellect, focus, courage, strong digestion.","**Out of balance:** irritability, acid reflux, skin rashes, burnout."]},
+   {t:"callout",x:"Opposites balance: hot, sharp Pitta is soothed by <b>cooling, calming, moderate</b> choices. Hot, spicy foods can aggravate Pitta — especially in summer."}],
+  analogy:"A cooking flame: it turns raw ingredients into a meal — but turned up too high, it burns the food (and the cook).",
+  check:{q:"Which season is most likely to aggravate Pitta with spicy foods?",o:["Summer","Autumn","Early spring rain"],a:0}
+ },
+ kapha:{
+  title:"Kapha", sa:"Earth + Water", group:"The Doshas in depth", color:"var(--kapha)",
+  kw:["kapha","lethargy","weight gain","congestion","stubborn","stubbornness","mucus"],
+  blocks:[
+   {t:"p",x:"**Kapha** is the energy of structure and cohesion. Its qualities are <b>heavy, slow, cool and steady</b>."},
+   {t:"ul",items:["**Governs:** structure, immunity, lubrication, emotional calm.","**Balanced:** stable, patient, nurturing, resilient.","**Out of balance:** lethargy, weight gain, congestion, stubbornness."]},
+   {t:"callout",x:"Opposites balance: heavy, slow Kapha is brought back by <b>lightness, warmth and stimulation</b> — regular movement and an earlier, lighter evening."}],
+  analogy:"A deep, still lake: calm and nourishing, but without a current it can turn stagnant.",
+  check:{q:"Kapha is made of…",o:["Earth + Water","Fire + Air","Ether + Fire"],a:0}
+ },
+ agni:{
+  title:"Agni — Digestive Fire", sa:"Agni", group:"Daily living",
+  kw:["agni","digestive","digestion","ama","toxin","toxins","metabolic","cornerstone"],
+  blocks:[
+   {t:"p",x:"<span class='sa'>Agni</span> is the cornerstone of health. Strong Agni efficiently digests **food, thoughts and emotions**."},
+   {t:"ul",items:["**Strong Agni:** nourishment, energy, clarity.","**Weak or erratic Agni:** incomplete digestion leads to the buildup of <span class='sa'>Ama</span> — metabolic and mental toxins."]},
+   {t:"callout",x:"Rule of thumb from the tradition: Agni is strongest around <b>midday</b>, so that is the time for your largest meal."}],
+  analogy:"Agni is the fire under a cooking pot. Too weak: the food stays raw (Ama). Too wild: it scorches.",
+  check:{q:"Poorly digested material that accumulates is called…",o:["Prakriti","Ama","Sattva"],a:1}
+ },
+ dinacharya:{
+  title:"Daily Routine", sa:"Dinacharya", group:"Daily living",
+  kw:["dinacharya","routine","daily","morning","tongue","scraping","warm water","circadian","sunrise","midday","largest meal"],
+  blocks:[
+   {t:"p",x:"<span class='sa'>Dinacharya</span> aligns your habits with natural circadian rhythms. Classic elements:"},
+   {t:"ul",items:["Wake **before sunrise**.","**Scrape the tongue** and drink **warm water**.","Eat the **largest meal at midday**, when Agni is strongest.","**Wind down early** in the evening."]}],
+  analogy:"Like tuning an instrument daily: small, consistent adjustments keep the whole orchestra in harmony.",
+  check:{q:"According to Dinacharya, when should the largest meal be eaten?",o:["Late evening","At midday","Right after waking"],a:1}
+ },
+ ritucharya:{
+  title:"Seasonal Living", sa:"Ritucharya", group:"Daily living",
+  kw:["ritucharya","season","seasons","seasonal","summer","autumn","winter","spring","weather"],
+  blocks:[
+   {t:"p",x:"<span class='sa'>Ritucharya</span> means adjusting diet and lifestyle as the weather shifts, guided by one rule: **“like increases like, and opposites balance.”**"},
+   {t:"ul",items:["**Summer** (hot) → hot, spicy foods can aggravate **Pitta**; favour cooling choices.","**Autumn** (dry, cold) → dry, cold **Vata** is pacified by warm, grounding soups."]}],
+  analogy:"You already do this: you reach for a coat in winter and a cold drink in summer. Ritucharya applies the same instinct to food and habits.",
+  check:{q:"Which seasonal pairing matches the text?",o:["Summer – warm grounding soups","Autumn – warm soups for Vata","Summer – hot spicy food for Pitta"],a:1}
+ },
+ tastes:{
+  title:"The Six Tastes", sa:"Shad Rasa", group:"Daily living",
+  kw:["taste","tastes","rasa","shad","sweet","sour","salty","pungent","bitter","astringent","six","meal","craving","cravings"],
+  blocks:[
+   {t:"p",x:"<span class='sa'>Shad Rasa</span> — a balanced meal includes all six tastes to nourish different tissues and prevent cravings:"},
+   {t:"ul",items:["Sweet","Sour","Salty","Pungent","Bitter","Astringent"]}],
+  analogy:"A painter with only one colour can't make a full picture; a meal with only one taste leaves the body still “hungry” for the rest.",
+  check:{q:"Which is NOT one of the six tastes?",o:["Bitter","Spicy-hot (as its own category, outside pungent)","Astringent"],a:1,
+        fix:"Tricky! The six are sweet, sour, salty, pungent, bitter, astringent. “Spicy-hot” is covered by pungent."}
+ },
+ trigunas:{
+  title:"Mind Qualities", sa:"Trigunas", group:"The mind",
+  kw:["guna","gunas","triguna","trigunas","sattva","rajas","tamas","mind","meditation","pranayama","breathwork","mindful"],
+  blocks:[
+   {t:"p",x:"Just as the body has three doshas, the mind is shaped by three subtle qualities, the <span class='sa'>Trigunas</span>:"},
+   {t:"table",head:["Guna","Quality"],rows:[["Sattva","Clarity, harmony, balance, peacefulness"],["Rajas","Activity, passion, restlessness, drive"],["Tamas","Inertia, heaviness, dullness, stagnation"]]},
+   {t:"callout",x:"Ayurvedic lifestyle practices aim to cultivate <b>Sattva</b> through mindful eating, breathwork (<i>Pranayama</i>), meditation and ethical living."}],
+  analogy:"Sattva is a clear, still pond; Rajas is the same pond whipped by wind; Tamas is the pond gone muddy and stagnant.",
+  check:{q:"Which guna means clarity and harmony?",o:["Rajas","Tamas","Sattva"],a:2}
+ }
+};
+const ORDER=["elements","doshas","prakriti","vata","pitta","kapha","agni","dinacharya","ritucharya","tastes","trigunas"];
+
+const QUIZ=[
+ {q:"Ayurveda translates from Sanskrit as…",o:["Science of life","Art of fasting","Wisdom of herbs"],a:0,e:"Ayurveda = “science of life”."},
+ {q:"Which element is associated with transformation, heat and metabolism?",o:["Jala (Water)","Agni (Fire)","Prithvi (Earth)"],a:1,e:"Fire (Agni) = transformation and metabolism."},
+ {q:"Vata is formed from…",o:["Air + Ether","Fire + Water","Earth + Water"],a:0,e:"Vata = Air + Ether: dry, light, cold, mobile."},
+ {q:"Which is a sign of Kapha imbalance?",o:["Insomnia","Acid reflux","Lethargy and congestion"],a:2,e:"Kapha is heavy and slow, so imbalance shows as lethargy, weight gain, congestion."},
+ {q:"Which dosha governs digestion, metabolism and intelligence?",o:["Pitta","Vata","Kapha"],a:0,e:"Pitta (Fire + Water) is the transformer."},
+ {q:"“Prakriti” refers to…",o:["Seasonal diet","Innate constitution","Digestive toxins"],a:1,e:"Prakriti is your innate blueprint of the doshas."},
+ {q:"Weak Agni leads to the buildup of…",o:["Sattva","Ojas","Ama"],a:2,e:"Incompletely digested food, thoughts and emotions become Ama."},
+ {q:"When is Agni considered strongest?",o:["Midday","Midnight","Just before sunrise"],a:0,e:"Hence the largest meal at midday."},
+ {q:"“Like increases like, and opposites balance” guides which practice?",o:["Pranayama","Ritucharya","Shad Rasa"],a:1,e:"Ritucharya adapts diet and lifestyle to the season using this rule."},
+ {q:"Which pair has the right quality match?",o:["Vata – heavy, slow","Pitta – hot, sharp","Kapha – dry, light"],a:1,e:"Pitta is hot, sharp, intense, oily."},
+ {q:"The guna of inertia, heaviness and dullness is…",o:["Tamas","Rajas","Sattva"],a:0,e:"Tamas = inertia and stagnation."},
+ {q:"Which is NOT one of the six tastes?",o:["Astringent","Bitter","Cooling"],a:2,e:"The six: sweet, sour, salty, pungent, bitter, astringent."}
+];
+
+const DQ=[
+ {q:"How would you describe your body frame?",o:[["Slim, light, hard to gain weight","v"],["Medium, athletic, warm","p"],["Broad, sturdy, gains weight easily","k"]]},
+ {q:"Your skin tends to be…",o:[["Dry or rough","v"],["Sensitive, reddish, prone to rashes","p"],["Smooth, soft, oily","k"]]},
+ {q:"Your appetite and digestion are…",o:[["Irregular; sometimes bloated","v"],["Strong; irritable when meals are late","p"],["Slow but steady; can skip meals easily","k"]]},
+ {q:"Which weather bothers you most?",o:[["Cold and dry","v"],["Hot and humid","p"],["Cold and damp","k"]]},
+ {q:"Your sleep is typically…",o:[["Light and easily disturbed","v"],["Moderate; wake hot sometimes","p"],["Deep and long; hard to get up","k"]]},
+ {q:"Under stress you tend to become…",o:[["Anxious and worried","v"],["Irritable or angry","p"],["Withdrawn or stubborn","k"]]},
+ {q:"Your energy through the day is…",o:[["Comes in bursts, then crashes","v"],["Intense and goal-driven","p"],["Steady and enduring","k"]]},
+ {q:"Your learning and speech style is…",o:[["Quick to learn, quick to forget; talkative","v"],["Sharp, precise, persuasive","p"],["Slow to learn, never forgets; calm voice","k"]]}
+];
+const DRES={
+ v:{n:"Vata",c:"var(--vata)",d:"Creative, quick and mobile. To stay balanced, the tradition suggests warmth, regular routine, grounding foods and calm evenings."},
+ p:{n:"Pitta",c:"var(--pitta)",d:"Sharp, driven and warm. The tradition suggests cooling, moderate choices, avoiding overwork, and not skipping meals."},
+ k:{n:"Kapha",c:"var(--kapha)",d:"Steady, nurturing and enduring. The tradition suggests lightness, warmth, variety and regular movement to stay energised."}
+};
+
+const RED_FLAGS=/(chest pain|can'?t breathe|shortness of breath|suicid|kill myself|self[- ]harm|overdose|stroke|bleeding|pregnan|diabet|cancer|insulin|chemo|medication|prescri|dosage|dose|cure|treat my|diagnos|symptom|blood pressure|infection|emergency)/i;
+
+/* ============================ UI HELPERS ============================ */
+const $=s=>document.querySelector(s);
+const log=$("#log"), inp=$("#inp");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// trusted-content inline markup: **bold**, *italic*
+const inline=s=>s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*]+)\*/g,"$1<i>$2</i>");
+const visited=new Set();
+let cur=null, busy=false, quiz=null, dq=null, history=[], ai=null, aiTried=false, aiOff=false;
+
+function scroll(){log.scrollTop=log.scrollHeight}
+function render(blocks){
+  return blocks.map(b=>{
+    if(b.t==="p")return "<p>"+inline(b.x)+"</p>";
+    if(b.t==="ul")return "<ul>"+b.items.map(i=>"<li>"+inline(i)+"</li>").join("")+"</ul>";
+    if(b.t==="callout")return "<div class='callout'>"+inline(b.x)+"</div>";
+    if(b.t==="table")return "<div style='overflow-x:auto'><table><tr>"+b.head.map(h=>"<th>"+h+"</th>").join("")+"</tr>"+b.rows.map(r=>"<tr>"+r.map((c,i)=>"<td>"+(i===0?"<b>"+c+"</b>":c)+"</td>").join("")+"</tr>").join("")+"</table></div>";
+    if(b.t==="h")return "<h3>"+b.x+"</h3>";
+    return "";
+  }).join("");
+}
+function bot(html){const d=document.createElement("div");d.className="msg bot";d.innerHTML="<div class='bub'>"+html+"</div>";log.appendChild(d);scroll();return d.firstChild}
+function user(t){const d=document.createElement("div");d.className="msg user";const b=document.createElement("div");b.className="bub";b.textContent=t;d.appendChild(b);log.appendChild(d);scroll()}
+function chips(list){
+  const w=document.createElement("div");w.className="chips";
+  list.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip"+(c.cls?" "+c.cls:"");b.textContent=c.label;b.onclick=()=>{w.querySelectorAll("button").forEach(x=>x.disabled=true);c.fn?c.fn():send(c.text||c.label)};w.appendChild(b)});
+  log.appendChild(w);scroll();return w;
+}
+function typing(){const d=document.createElement("div");d.className="msg bot";d.innerHTML="<div class='bub typing'><span></span><span></span><span></span></div>";log.appendChild(d);scroll();return d}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ============================ SIDEBAR ============================ */
+function drawModules(){
+  const box=$("#modules");box.innerHTML="";let g="";
+  ORDER.forEach(id=>{
+    const m=L[id];
+    if(m.group!==g){g=m.group;const h=document.createElement("div");h.className="grp";h.textContent=g;box.appendChild(h)}
+    const b=document.createElement("button");b.type="button";b.className="mod"+(visited.has(id)?" done":"")+(cur===id?" cur":"");
+    b.innerHTML="<span class='dot'>"+(visited.has(id)?"✓":"")+"</span><span>"+esc(m.title)+"</span>";
+    b.onclick=()=>{$("#side").classList.add("closed");teach(id,true)};
+    box.appendChild(b);
+  });
+  const p=Math.round(visited.size/ORDER.length*100);
+  $("#pct").textContent=p+"%";$("#progBar").style.width=p+"%";
+}
+
+/* ============================ TEACHING ============================ */
+function nextId(id){const i=ORDER.indexOf(id);return ORDER[i+1]||null}
+
+function teach(id,echo){
+  const m=L[id];if(echo)user("Teach me: "+m.title);
+  cur=id;visited.add(id);drawModules();
+  history.push({role:"user",content:"Teach me: "+m.title});
+  bot("<h3>"+m.title+" <span class='sa' style='font-size:14px;font-weight:400'>"+m.sa+"</span></h3>"+render(m.blocks));
+  history.push({role:"assistant",content:"[Lesson delivered: "+m.title+"]"});
+  const nx=nextId(id),list=[
+    {label:"✅ Check my understanding",fn:()=>check(id)},
+    {label:"💡 Give me an analogy",fn:()=>{user("Give me an analogy");bot("<p>"+inline(m.analogy)+"</p>");after(id)}}
+  ];
+  if(nx)list.push({label:"Next: "+L[nx].title+" →",cls:"primary",fn:()=>teach(nx,true)});
+  chips(list);
+}
+function after(id){
+  const nx=nextId(id);
+  chips([{label:"✅ Check my understanding",fn:()=>check(id)},...(nx?[{label:"Next: "+L[nx].title+" →",cls:"primary",fn:()=>teach(nx,true)}]:[{label:"📝 Take the quiz",cls:"primary",fn:startQuiz}])]);
+}
+function check(id){
+  const c=L[id].check;user("Check my understanding");
+  bot("<p><b>Quick check:</b> "+esc(c.q)+"</p>");
+  const w=document.createElement("div");w.className="chips";
+  c.o.forEach((o,i)=>{const b=document.createElement("button");b.type="button";b.className="chip opt";b.textContent=o;
+    b.onclick=()=>{
+      w.querySelectorAll("button").forEach(x=>x.disabled=true);
+      const good=i===c.a;b.classList.add(good?"ok":"bad");if(!good)w.children[c.a].classList.add("ok");
+      bot(good?"<p>✅ <b>Correct!</b> Nicely done.</p>":"<p>Not quite — the answer is <b>"+esc(c.o[c.a])+"</b>."+(c.fix?" "+esc(c.fix):" Let’s revisit it: "+inline(L[id].analogy))+"</p>");
+      after(id);
+    };w.appendChild(b)});
+  log.appendChild(w);scroll();
+}
+
+/* ============================ QUIZ ============================ */
+function startQuiz(){
+  user("Quiz me");
+  const qs=[...QUIZ].sort(()=>Math.random()-.5).slice(0,5);
+  quiz={qs,i:0,s:0};bot("<p>Let’s test what you’ve learned — <b>5 questions</b>. Good luck! 🪷</p>");askQ();
+}
+function askQ(){
+  const {qs,i}=quiz,q=qs[i];
+  bot("<p><b>Question "+(i+1)+" of "+qs.length+"</b><br>"+esc(q.q)+"</p>");
+  const w=document.createElement("div");w.className="chips";
+  q.o.forEach((o,k)=>{const b=document.createElement("button");b.type="button";b.className="chip opt";b.textContent=o;
+    b.onclick=()=>{
+      w.querySelectorAll("button").forEach(x=>x.disabled=true);
+      const good=k===q.a;if(good)quiz.s++;b.classList.add(good?"ok":"bad");if(!good)w.children[q.a].classList.add("ok");
+      bot("<p>"+(good?"✅ <b>Correct.</b> ":"❌ <b>Not quite.</b> ")+esc(q.e)+"</p>");
+      quiz.i++;
+      if(quiz.i<qs.length)chips([{label:"Next question →",cls:"primary",fn:askQ}]);
+      else finishQuiz();
+    };w.appendChild(b)});
+  log.appendChild(w);scroll();
+}
+function finishQuiz(){
+  const {s,qs}=quiz;const r=s/qs.length;
+  const msg=r===1?"Perfect score — you’re thinking like an Ayurvedic scholar! 🌟":r>=.6?"Solid understanding. A quick review of the missed topics will cement it.":"A good start! Ayurveda has a lot of new vocabulary — revisit the lessons and try again.";
+  bot("<h3>You scored "+s+" / "+qs.length+"</h3><p>"+msg+"</p>");
+  quiz=null;
+  chips([{label:"🔁 Another quiz",fn:startQuiz},{label:"🌿 Discover my dosha",fn:startDosha},{label:"Continue lessons",fn:()=>{const n=ORDER.find(x=>!visited.has(x));n?teach(n,true):send("What should I explore next?")}}]);
+}
+
+/* ============================ DOSHA QUIZ ============================ */
+function startDosha(){
+  user("Discover my dosha");dq={i:0,v:0,p:0,k:0};
+  bot("<p>Answer 8 quick questions by choosing what feels <b>most like you</b> (your long-term tendencies, not how you feel today). This is a <b>learning tool, not a diagnosis</b>.</p>");askD();
+}
+function askD(){
+  const q=DQ[dq.i];bot("<p><b>"+(dq.i+1)+" of "+DQ.length+".</b> "+esc(q.q)+"</p>");
+  const w=document.createElement("div");w.className="chips";
+  q.o.forEach(([t,k])=>{const b=document.createElement("button");b.type="button";b.className="chip opt";b.textContent=t;
+    b.onclick=()=>{w.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("primary");dq[k]++;dq.i++;
+      if(dq.i<DQ.length)setTimeout(askD,250);else doshaResult()};w.appendChild(b)});
+  log.appendChild(w);scroll();
+}
+function doshaResult(){
+  const t=dq.v+dq.p+dq.k,sc={v:dq.v,p:dq.p,k:dq.k};
+  const sorted=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]);
+  const top=sorted[0],dual=sc[sorted[1]]>=sc[top]-1&&sc[sorted[1]]>0;
+  const name=dual?DRES[top].n+"–"+DRES[sorted[1]].n:DRES[top].n;
+  const bar="<div class='bar'>"+["v","p","k"].map(k=>"<div style='flex:"+(sc[k]||.01)+";background:"+DRES[k].c+"'></div>").join("")+"</div>";
+  bot("<h3>Your tendencies lean "+name+"</h3>"+bar+"<p class='small'>Vata "+dq.v+" · Pitta "+dq.p+" · Kapha "+dq.k+" (of "+t+")</p><p>"+esc(DRES[top].d)+(dual?" You also show strong "+DRES[sorted[1]].n+" traits, which is common — most people are a blend.":"")+"</p><div class='callout'>Remember: this is a simplified educational quiz. A qualified Ayurvedic practitioner assesses Prakriti far more thoroughly, and nothing here replaces medical advice.</div>");
+  history.push({role:"assistant",content:"[Dosha quiz result: leans "+name+"]"});
+  dq=null;
+  chips([{label:"Learn about "+DRES[top].n,cls:"primary",fn:()=>teach(top==="v"?"vata":top==="p"?"pitta":"kapha",true)},{label:"Retake",fn:startDosha},{label:"Quiz me",fn:startQuiz}]);
+}
+
+/* ============================ FREE-TEXT ENGINE ============================ */
+function norm(s){return s.toLowerCase().replace(/[^a-z0-9\s'-]/g," ")}
+function localAnswer(text){
+  const t=" "+norm(text)+" ";let best=null,bs=0;
+  ORDER.forEach(id=>{let s=0;L[id].kw.forEach(k=>{if(t.includes(" "+k+" ")||t.includes(" "+k+"s "))s+=k.includes(" ")?2:1});if(norm(L[id].title).split(/\s+/).some(w=>w.length>3&&t.includes(" "+w+" ")))s+=1;if(s>bs){bs=s;best=id}});
+  return bs>0?best:null;
+}
+function safetyNote(){
+  bot("<div class='callout'><b>Please note:</b> I’m an educational tutor, not a clinician. I can’t diagnose, prescribe, or advise on medicines, doses, pregnancy or medical conditions. For health concerns — and always for urgent symptoms like chest pain, breathing difficulty or thoughts of self-harm — please contact a qualified healthcare professional or local emergency services. Ayurveda is complementary and doesn’t replace modern medical care.</div><p>I’m happy to explain what the <i>tradition teaches</i> as a concept, though.</p>");
+}
+
+const SYSTEM=`You are "Ayu", a friendly, patient teaching chatbot for beginners learning Ayurveda ("science of life"), a traditional Indian holistic health system.
+CURRICULUM (stay grounded in this):
+- Five elements (Panchamahabhutas): Ether/Akasha (space, openness, lightness); Air/Vayu (movement, dryness, subtlety); Fire/Agni (transformation, heat, metabolism); Water/Jala (fluidity, cohesion, coolness); Earth/Prithvi (structure, stability, heaviness).
+- Three doshas: Vata = Air+Ether (dry, light, cold, mobile; movement, breathing, nervous system, creativity; imbalance: anxiety, insomnia, dry skin, bloating, scattered focus). Pitta = Fire+Water (hot, sharp, intense, oily; digestion, metabolism, intelligence, transformation; imbalance: irritability, acid reflux, skin rashes, burnout). Kapha = Earth+Water (heavy, slow, cool, steady; structure, immunity, lubrication, emotional calm; imbalance: lethargy, weight gain, congestion, stubbornness).
+- Everyone has all three doshas; one or two dominate the innate constitution (Prakriti).
+- Agni (digestive fire) is the cornerstone of health; weak/erratic Agni builds Ama (metabolic and mental toxins).
+- Dinacharya (daily routine): wake before sunrise, scrape tongue, drink warm water, largest meal at midday when Agni is strongest, wind down early.
+- Ritucharya (seasonal living): "like increases like, and opposites balance"; e.g. hot spicy foods aggravate Pitta in summer; warm grounding soups pacify dry cold Vata in autumn.
+- Shad Rasa (six tastes): sweet, sour, salty, pungent, bitter, astringent in a balanced meal.
+- Trigunas: Sattva (clarity, harmony, balance), Rajas (activity, passion, restlessness), Tamas (inertia, heaviness, dullness). Practices cultivate Sattva: mindful eating, pranayama, meditation, ethical living.
+RULES:
+1. Teach clearly at a beginner level; give Sanskrit terms with translations; use short analogies and examples.
+2. Keep replies under ~140 words. Use short paragraphs or "- " bullets and **bold** for key terms. No headings, no tables.
+3. Educational only: never diagnose, prescribe, recommend herbs, supplements, doses, fasting plans or treatments, and never tell anyone to stop or change medical treatment. For personal health questions, explain the concept, then recommend a qualified healthcare professional. Remind that Ayurveda is complementary and does not replace modern medical diagnosis or treatment.
+4. If a claim goes beyond the curriculum, say it is traditional teaching (not proven medical fact) and keep it modest. Never claim Ayurveda cures disease.
+5. Stay on Ayurveda and closely related wellness learning; politely steer off-topic requests back.
+6. Often end with one short check-for-understanding question or a suggested next topic.`;
+
+async function getAI(){
+  if(aiTried)return ai;aiTried=true;
+  // 1) Running inside claude.ai as an artifact: use the built-in sampler.
+  try{const smp=window.claude&&await window.claude.use("sample");if(smp){ai={kind:"sample",fn:smp};return ai}}catch(e){}
+  // 2) Self-hosted with server.js: use the /api/chat backend if it has an API key.
+  try{
+    const r=await fetch("api/status",{cache:"no-store"});
+    if(r.ok){const j=await r.json();if(j&&j.ai){ai={kind:"api"};return ai}}
+  }catch(e){}
+  // 3) Otherwise: offline tutor mode (built-in lessons only).
+  ai=null;return ai;
+}
+
+async function askAI(text,bub){
+  const s=await getAI();if(!s)return false;
+  if(s.kind==="api")return askAPI(text,bub);
+  const turns=history.filter(h=>h.content).slice(-8).map(h=>(h.role==="user"?"Student: ":"Ayu: ")+h.content).join("\n");
+  const prompt=SYSTEM+"\n\nConversation so far:\n"+turns+"\nStudent: "+text+"\n\nReply as Ayu (only your reply, no speaker label).";
+  let out="";
+  try{
+    const r=await s.fn(prompt,{cache:false,modelTier:"quick",onText:({text:t})=>{out=t;bub.innerHTML=fmtAI(t);scroll()}});
+    out=r.text||out;bub.innerHTML=fmtAI(out);history.push({role:"assistant",content:out});return true;
+  }catch(e){
+    if(e&&e.code==="not_granted")aiOff=true;
+    if(out){bub.innerHTML=fmtAI(out);history.push({role:"assistant",content:out});return true}
+    return false;
+  }
+}
+
+async function askAPI(text,bub){
+  const messages=history.filter(h=>h.content).slice(-10).map(h=>({role:h.role,content:h.content}));
+  try{
+    const r=await fetch("api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages})});
+    if(r.status===429){bub.innerHTML="<p>I’m getting a lot of questions right now — please wait a moment and try again.</p>";return true}
+    if(!r.ok)return false;
+    const j=await r.json();if(!j.text)return false;
+    bub.innerHTML=fmtAI(j.text);history.push({role:"assistant",content:j.text});return true;
+  }catch(e){return false}
+}
+function fmtAI(t){
+  const lines=esc(t).split(/\n/);let h="",inUl=false;
+  lines.forEach(l=>{
+    const m=l.match(/^\s*[-•*]\s+(.*)/);
+    if(m){if(!inUl){h+="<ul>";inUl=true}h+="<li>"+inline(m[1])+"</li>"}
+    else{if(inUl){h+="</ul>";inUl=false}if(l.trim())h+="<p>"+inline(l)+"</p>"}
+  });
+  return h+(inUl?"</ul>":"");
+}
+
+async function send(text){
+  text=(text||"").trim();if(!text||busy)return;
+  inp.value="";user(text);history.push({role:"user",content:text});
+  const n=norm(text);
+  if(/\b(quiz|test me|test my)\b/.test(n)&&!/dosha quiz/.test(n))return startQuizSilent();
+  if(/(my dosha|find my|what'?s my dosha|prakriti quiz|dosha quiz|which dosha am i)/.test(n))return startDoshaSilent();
+  if(/^(hi|hello|hey|namaste|start|begin)\b/.test(n.trim())){return welcomeBack()}
+  if(/\b(next lesson|continue|next topic|what next|what should i)\b/.test(n)){const nx=ORDER.find(x=>!visited.has(x));return nx?teach(nx,false):bot("<p>You’ve completed every lesson! 🎉 Try the quiz or ask me anything.</p>")}
+  if(RED_FLAGS.test(text)){safetyNote();history.push({role:"assistant",content:"[safety note shown]"})}
+  busy=true;const ty=typing();
+  let handled=false;
+  if(!aiOff){const holder=document.createElement("div");holder.className="msg bot";holder.innerHTML="<div class='bub'></div>";const bub=holder.firstChild;
+    const ok=await askAI(text,bub);ty.remove();
+    if(ok){log.appendChild(holder);handled=true;scroll();followUps(localAnswer(text))}
+  } else {await wait(350);ty.remove()}
+  if(!handled){
+    const id=localAnswer(text);
+    if(id){const m=L[id];bot("<p>Here’s what I can tell you about <b>"+m.title+"</b>:</p>"+render(m.blocks));visited.add(id);cur=id;drawModules();followUps(id)}
+    else{bot("<p>I’m not sure I have that in my lessons yet. I cover the <b>five elements, doshas, Prakriti, Agni, daily &amp; seasonal routines, the six tastes and the three gunas</b>. Pick one below, or rephrase your question.</p>");
+      chips(["What are the doshas?","Explain Agni","What is Sattva?"].map(x=>({label:x})))}
+  }
+  busy=false;
+}
+function followUps(id){
+  const list=[];
+  if(id)list.push({label:"✅ Quick check on "+L[id].title,fn:()=>check(id)});
+  const nx=ORDER.find(x=>!visited.has(x));
+  if(nx)list.push({label:"Next lesson: "+L[nx].title,cls:"primary",fn:()=>teach(nx,true)});
+  list.push({label:"📝 Quiz me",fn:startQuiz});
+  chips(list);
+}
+function startQuizSilent(){log.lastChild.remove();startQuiz()}
+function startDoshaSilent(){log.lastChild.remove();startDosha()}
+function welcomeBack(){
+  bot("<p>Namaste! 🙏 What would you like to explore?</p>");
+  chips([{label:"Start from the beginning",cls:"primary",fn:()=>teach(ORDER.find(x=>!visited.has(x))||"elements",true)},{label:"What are the doshas?"},{label:"📝 Quiz me",fn:startQuiz},{label:"🌿 Discover my dosha",fn:startDosha}]);
+}
+
+/* ============================ INIT ============================ */
+$("#form").addEventListener("submit",e=>{e.preventDefault();send(inp.value)});
+$("#btnQuiz").onclick=()=>{$("#side").classList.add("closed");startQuiz()};
+$("#btnDosha").onclick=()=>{$("#side").classList.add("closed");startDosha()};
+$("#menuBtn").onclick=()=>$("#side").classList.toggle("closed");
+drawModules();
+bot("<h3>Namaste, I’m Ayu 🪷</h3><p>I’m your teaching companion for <b>Ayurveda</b> — Sanskrit for <i>“science of life”</i>, a traditional Indian system that sees wellness as a balance between <b>mind, body and environment</b>. Rather than one-size-fits-all, it treats each person as a unique blueprint.</p><p>You can follow the guided lessons, take a quiz, discover your dosha tendencies, or just ask me questions in your own words.</p><div class='callout'>Ayurveda is a complementary wellness tradition. I teach concepts only and can’t give medical advice.</div>");
+chips([{label:"▶ Start lesson 1: Five Elements",cls:"primary",fn:()=>teach("elements",true)},{label:"What are the doshas?"},{label:"🌿 Discover my dosha",fn:startDosha},{label:"📝 Quiz me",fn:startQuiz}]);
+getAI().then(s=>{$("#mode").textContent=s?"AI mode: free-form questions are answered by Claude, grounded in this course. Lessons and quizzes run built-in.":"Offline tutor mode: free-form questions are matched to the built-in lessons."});
+</script>
+</body>
+</html>
